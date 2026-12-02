@@ -1,0 +1,75 @@
+instantgo:
+  jwt:
+    secret: ${JWT_SECRET}
+    issuer: instantgo
+    expiration: 7200
+
+server:
+  port: 8080
+
+spring:
+  jackson:
+    time-zone: UTC
+
+  application:
+    name: instant-gateway
+
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+        register-enabled: true
+
+    gateway:
+      server:
+        webflux:
+          routes:
+            # 商家服务路由
+            - id: instant-merchant
+              uri: lb://instant-merchant
+              predicates:
+                - Path=/api/v1/merchant/**
+
+            # 交易服务路由
+            - id: instant-order
+              uri: lb://instant-order
+              predicates:
+                - Path=/api/v1/auth/**,/api/v1/product/**,/api/v1/order/**
+
+            # 配送服务路由
+            - id: instant-delivery
+              uri: lb://instant-delivery
+              predicates:
+                - Path=/api/v1/delivery/**,/api/v1/rider/**
+
+          # Vue 本地开发跨域配置
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowed-origins:
+                  - ${FRONTEND_ORIGIN:http://localhost:5173}
+                allowed-methods:
+                  - GET
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                  - OPTIONS
+                allowed-headers: "*"
+                exposed-headers:
+                  - X-Access-Token
+                allow-credentials: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    com.alibaba.nacos: INFO
